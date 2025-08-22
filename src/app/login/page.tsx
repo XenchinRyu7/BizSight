@@ -84,7 +84,13 @@ export default function LoginPage() {
       router.push('/');
     } catch (error: any)
     {
-      if (error.message === 'pending') {
+      if (error.code === 'auth/popup-closed-by-user') {
+        toast({
+            title: 'Login Canceled',
+            description: "The sign-in window was closed.",
+            variant: 'destructive',
+        });
+      } else if (error.message === 'pending') {
         toast({
             title: 'Registration Submitted',
             description: "Your account is pending admin approval.",
@@ -93,7 +99,7 @@ export default function LoginPage() {
          console.error("Google Login Error:", error);
          toast({
             title: 'Google Login Failed',
-            description: error.code === 'auth/popup-closed-by-user' ? 'The sign-in window was closed.' : 'Could not sign in with Google. Please check console for details.',
+            description: 'Could not sign in with Google. Please check console for details.',
             variant: 'destructive',
         });
       }
