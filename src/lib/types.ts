@@ -1,3 +1,4 @@
+
 export type Transaction = {
   id: string;
   type: 'revenue' | 'expense';
@@ -15,13 +16,22 @@ export type Appointment = {
   description?: string;
 };
 
+export type InvoiceItem = {
+  id: string;
+  description: string;
+  quantity: number;
+  price: number;
+};
+
 export type Invoice = {
   id: string;
   invoiceNumber: string;
-  clientName: string;
+  customer: Customer | { id: string, name: string };
   amount: number;
   dueDate: Date;
+  issueDate: Date;
   status: 'draft' | 'sent' | 'paid' | 'overdue';
+  items: InvoiceItem[];
 };
 
 export type Customer = {

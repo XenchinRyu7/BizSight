@@ -56,7 +56,7 @@ export function InvoiceTable({
       header: "Number",
     },
     {
-        accessorKey: "clientName",
+        accessorKey: "customer.name",
         header: ({ column }) => {
           return (
             <Button
@@ -157,9 +157,9 @@ export function InvoiceTable({
         <div className="flex items-center py-4">
             <Input
             placeholder="Filter by client name..."
-            value={(table.getColumn("clientName")?.getFilterValue() as string) ?? ""}
+            value={(table.getColumn("customer.name")?.getFilterValue() as string) ?? ""}
             onChange={(event) =>
-                table.getColumn("clientName")?.setFilterValue(event.target.value)
+                table.getColumn("customer.name")?.setFilterValue(event.target.value)
             }
             className="max-w-sm"
             />

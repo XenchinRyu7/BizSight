@@ -15,7 +15,7 @@ interface AppDataContextType {
   loading: boolean;
   addTransaction: (transaction: Omit<Transaction, 'id' | 'date'> & { date: Date }) => Promise<void>;
   addAppointment: (appointment: Omit<Appointment, 'id' | 'date'> & { date: Date }) => Promise<void>;
-  addInvoice: (invoice: Omit<Invoice, 'id' | 'dueDate'> & { dueDate: Date }) => Promise<void>;
+  addInvoice: (invoice: Omit<Invoice, 'id'>) => Promise<void>;
 }
 
 const AppDataContext = createContext<AppDataContextType | undefined>(undefined);
@@ -70,9 +70,10 @@ export const AppDataProvider = ({ children }: { children: ReactNode }) => {
                 id: doc.id,
                 ...docData,
                 dueDate: (docData.dueDate as Timestamp).toDate(),
+                issueDate: (docData.issueDate as Timestamp).toDate(),
             } as Invoice;
         });
-        setInvoices(data.sort((a, b) => b.dueDate.getTime() - a.dueDate.getTime()));
+        setInvoices(data.sort((a, b) => b.issueDate.getTime() - a.issueDate.getTime()));
       }),
       onSnapshot(collection(db, 'customers'), (snapshot) => {
         const data = snapshot.docs.map(doc => {
@@ -110,12 +111,14 @@ export const AppDataProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
-  const addInvoice = async (invoice: Omit<Invoice, 'id' | 'dueDate'> & { dueDate: Date }) => {
+  const addInvoice = async (invoice: Omit<Invoice, 'id'>) => {
     if (!db) throw new Error("Firestore not initialized");
-    await addDoc(collection(db, 'invoices'), {
+    const invoiceToAdd = {
         ...invoice,
-        dueDate: Timestamp.fromDate(invoice.dueDate)
-    });
+        dueDate: Timestamp.fromDate(invoice.dueDate),
+        issueDate: Timestamp.fromDate(invoice.issueDate),
+    }
+    await addDoc(collection(db, 'invoices'), invoiceToAdd);
   };
   
   const value = {
