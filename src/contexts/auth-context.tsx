@@ -2,9 +2,9 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { onAuthStateChanged, User, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { onAuthStateChanged, User, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, signInWithPopup, getAdditionalUserInfo } from 'firebase/auth';
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
-import { auth, db, firebaseConfigSet } from '@/lib/firebase';
+import { auth, db, firebaseConfigSet, googleProvider } from '@/lib/firebase';
 import { AppShell } from '@/components/layout/app-shell';
 import { usePathname, useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -19,6 +19,7 @@ interface AuthContextType {
   user: AuthUser | null;
   loading: boolean;
   login: (email: string, pass: string) => Promise<any>;
+  loginWithGoogle: () => Promise<any>;
   register: (email: string, pass: string, name: string) => Promise<any>;
   logout: () => Promise<void>;
 }
@@ -35,7 +36,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const { toast } = useToast();
 
   useEffect(() => {
-    if (!firebaseConfigSet) {
+    if (!firebaseConfigSet || !auth) {
         console.warn("Firebase config not set. Skipping auth state changes.");
         setLoading(false);
         return;
@@ -43,6 +44,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
+        if (!db) {
+            setUser(firebaseUser); // Firestore is not available, just set basic user
+            setLoading(false);
+            return;
+        }
         const userDocRef = doc(db, 'users', firebaseUser.uid);
         const userDoc = await getDoc(userDocRef);
         if (userDoc.exists()) {
@@ -61,7 +67,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             setUser({ ...firebaseUser, ...userData });
           }
         } else {
-           // This case can happen if a user is deleted from firestore but not auth
+           // This can happen if a user is deleted from firestore but not auth
            await signOut(auth);
            setUser(null);
         }
@@ -93,17 +99,43 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
 
   const login = (email: string, pass: string) => {
-    if (!firebaseConfigSet) return Promise.reject(new Error("Firebase not configured"));
+    if (!auth) return Promise.reject(new Error("Firebase not configured"));
     return signInWithEmailAndPassword(auth, email, pass);
+  };
+  
+  const loginWithGoogle = async () => {
+    if (!auth || !googleProvider || !db) return Promise.reject(new Error("Firebase not configured"));
+    const result = await signInWithPopup(auth, googleProvider);
+    const additionalUserInfo = getAdditionalUserInfo(result);
+    const firebaseUser = result.user;
+
+    if (additionalUserInfo?.isNewUser) {
+        // If it's a new user, create a document in Firestore
+        await setDoc(doc(db, "users", firebaseUser.uid), {
+            uid: firebaseUser.uid,
+            displayName: firebaseUser.displayName,
+            email: firebaseUser.email,
+            photoURL: firebaseUser.photoURL,
+            status: "pending", // Default status
+            role: "none",       // Default role
+            createdAt: serverTimestamp(),
+        });
+        // Immediately log out the user as they are pending approval
+        await signOut(auth);
+        // We need to throw an error to signal that the login process should halt and show a message
+        throw new Error("pending");
+    }
+    // If user exists, onAuthStateChanged will handle the rest
+    return result;
   };
 
   const logout = () => {
-    if (!firebaseConfigSet) return Promise.resolve();
+    if (!auth) return Promise.resolve();
     return signOut(auth);
   };
 
   const register = async (email: string, pass: string, name: string) => {
-    if (!firebaseConfigSet) return Promise.reject(new Error("Firebase not configured"));
+    if (!auth || !db) return Promise.reject(new Error("Firebase not configured"));
     const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
     const firebaseUser = userCredential.user;
 
@@ -125,6 +157,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     user,
     loading,
     login,
+    loginWithGoogle,
     register,
     logout,
   };
