@@ -67,9 +67,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             setUser({ ...firebaseUser, ...userData });
           }
         } else {
-           // This can happen if a user is deleted from firestore but not auth
-           await signOut(auth);
-           setUser(null);
+            // User exists in Auth, but not in Firestore. Create the document.
+            await setDoc(userDocRef, {
+                uid: firebaseUser.uid,
+                displayName: firebaseUser.displayName,
+                email: firebaseUser.email,
+                photoURL: firebaseUser.photoURL,
+                status: "pending",
+                role: "none",
+                createdAt: serverTimestamp(),
+            });
+            // Log them out immediately as they need approval
+            await signOut(auth);
+            setUser(null);
+            toast({ title: "Registration Incomplete", description: "Your user record was incomplete. It has been created and is now pending approval.", variant: "destructive" });
+            router.push('/login');
         }
       } else {
         setUser(null);
@@ -108,7 +120,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const result = await signInWithPopup(auth, googleProvider);
     const additionalUserInfo = getAdditionalUserInfo(result);
     const firebaseUser = result.user;
-
+    
     if (additionalUserInfo?.isNewUser) {
         // If it's a new user, create a document in Firestore
         await setDoc(doc(db, "users", firebaseUser.uid), {
