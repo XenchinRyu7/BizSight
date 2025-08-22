@@ -133,20 +133,29 @@ function AddAppointmentSheet({ children, onAdd, selectedDate }: { children: Reac
     const [title, setTitle] = useState('');
     const [time, setTime] = useState('');
     const [description, setDescription] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
     const { toast } = useToast();
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!title || !time || !selectedDate) {
             toast({ title: "Missing fields", description: "Please fill out title and time.", variant: "destructive" });
             return;
         }
-        onAdd({ date: selectedDate, title, time, description });
-        toast({ title: "Success!", description: "New appointment added." });
-        setTitle('');
-        setTime('');
-        setDescription('');
-        setOpen(false);
+        setIsLoading(true);
+        try {
+            await onAdd({ date: selectedDate, title, time, description });
+            toast({ title: "Success!", description: "New appointment added." });
+            setTitle('');
+            setTime('');
+            setDescription('');
+            setOpen(false);
+        } catch (error) {
+            console.error("Failed to add appointment:", error);
+            toast({ title: "Error", description: "Could not add appointment.", variant: "destructive" });
+        } finally {
+            setIsLoading(false);
+        }
     }
     
     return (
@@ -176,9 +185,9 @@ function AddAppointmentSheet({ children, onAdd, selectedDate }: { children: Reac
                 </div>
                 <SheetFooter>
                     <SheetClose asChild>
-                        <Button type="button" variant="outline">Cancel</Button>
+                        <Button type="button" variant="outline" disabled={isLoading}>Cancel</Button>
                     </SheetClose>
-                    <Button type="submit">Save Appointment</Button>
+                    <Button type="submit" disabled={isLoading}>{isLoading ? 'Saving...' : 'Save Appointment'}</Button>
                 </SheetFooter>
                 </form>
             </SheetContent>

@@ -24,7 +24,6 @@ const defaultNavItems = [
   { href: "/expenses", label: "Expenses", icon: CreditCard },
   { href: "/invoices", label: "Invoices", icon: FileText },
   { href: "/appointments", label: "Appointments", icon: Calendar },
-  { href: "/invoice-generator", label: "Invoice Generator", icon: FileText },
 ];
 
 const adminNavItems = [
@@ -35,11 +34,16 @@ export function SidebarNav() {
   const pathname = usePathname();
   const { user } = useAuth();
 
-  const navItems = [...defaultNavItems.filter(item => item.label !== 'Invoice Generator' || user?.role === 'admin')];
-
+  const navItems = [...defaultNavItems];
 
   if (user?.role === 'admin' || user?.role === 'root') {
     navItems.push(...adminNavItems);
+  }
+
+  // Add invoice generator only if user has permission to add invoices
+  const canAddInvoices = user?.role === 'admin' || user?.role === 'root' || user?.role === 'manager' || user?.role === 'staff';
+  if (canAddInvoices) {
+    navItems.push({ href: "/invoice-generator", label: "Invoice Generator", icon: FileText });
   }
 
 

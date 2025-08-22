@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -34,32 +35,41 @@ export function AddTransactionSheet({ type, children }: AddTransactionSheetProps
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState("");
   const [open, setOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   const { addTransaction } = useAppData();
   const { toast } = useToast();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!date || !description || !amount) {
       toast({ title: "Missing fields", description: "Please fill out all required fields.", variant: "destructive" });
       return;
     }
-    const newTransaction = {
-      type,
-      date,
-      description,
-      amount: parseFloat(amount),
-      ...(type === 'expense' && { category }),
-    };
-    addTransaction(newTransaction);
-    toast({ title: "Success!", description: `New ${type} added.` });
+    setIsLoading(true);
+    try {
+      const newTransaction = {
+        type,
+        date,
+        description,
+        amount: parseFloat(amount),
+        ...(type === 'expense' && { category }),
+      };
+      await addTransaction(newTransaction);
+      toast({ title: "Success!", description: `New ${type} added.` });
 
-    // Reset form
-    setDate(new Date());
-    setDescription("");
-    setAmount("");
-    setCategory("");
-    setOpen(false);
+      // Reset form
+      setDate(new Date());
+      setDescription("");
+      setAmount("");
+      setCategory("");
+      setOpen(false);
+    } catch (error) {
+        console.error("Failed to add transaction:", error);
+        toast({ title: "Error", description: `Could not add ${type}.`, variant: "destructive" });
+    } finally {
+        setIsLoading(false);
+    }
   };
 
   return (
@@ -132,9 +142,11 @@ export function AddTransactionSheet({ type, children }: AddTransactionSheetProps
           </div>
           <SheetFooter>
             <SheetClose asChild>
-              <Button type="button" variant="outline">Cancel</Button>
+              <Button type="button" variant="outline" disabled={isLoading}>Cancel</Button>
             </SheetClose>
-            <Button type="submit">Save {type}</Button>
+            <Button type="submit" disabled={isLoading}>
+                {isLoading ? 'Saving...' : `Save ${type}`}
+            </Button>
           </SheetFooter>
         </form>
       </SheetContent>

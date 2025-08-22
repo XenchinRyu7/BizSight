@@ -1,63 +1,114 @@
+
 "use client";
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import type { Transaction, Appointment, Invoice } from '@/lib/types';
-import { subDays, addDays } from 'date-fns';
+import { collection, onSnapshot, addDoc, Timestamp } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { useAuth } from './auth-context';
 
 interface AppDataContextType {
   transactions: Transaction[];
   appointments: Appointment[];
   invoices: Invoice[];
-  addTransaction: (transaction: Omit<Transaction, 'id'>) => void;
-  addAppointment: (appointment: Omit<Appointment, 'id'>) => void;
-  addInvoice: (invoice: Omit<Invoice, 'id'>) => void;
+  loading: boolean;
+  addTransaction: (transaction: Omit<Transaction, 'id' | 'date'> & { date: Date }) => Promise<void>;
+  addAppointment: (appointment: Omit<Appointment, 'id' | 'date'> & { date: Date }) => Promise<void>;
+  addInvoice: (invoice: Omit<Invoice, 'id' | 'dueDate'> & { dueDate: Date }) => Promise<void>;
 }
 
 const AppDataContext = createContext<AppDataContextType | undefined>(undefined);
 
-const initialTransactions: Transaction[] = [
-  { id: '1', type: 'revenue', date: subDays(new Date(), 5), description: 'Web Design Project', amount: 2500 },
-  { id: '2', type: 'expense', date: subDays(new Date(), 10), description: 'Software Subscription', amount: 49, category: 'Software' },
-  { id: '3', type: 'revenue', date: subDays(new Date(), 15), description: 'Consulting Services', amount: 1200 },
-  { id: '4', type: 'expense', date: subDays(new Date(), 20), description: 'Office Supplies', amount: 150, category: 'Office' },
-  { id: '5', type: 'revenue', date: subDays(new Date(), 1), description: 'E-commerce Sale', amount: 350 },
-];
-
-const initialAppointments: Appointment[] = [
-    { id: '1', date: new Date(), title: 'Client Meeting', time: '10:00 AM' },
-    { id: '2', date: new Date(), title: 'Project Kickoff', time: '2:00 PM' },
-    { id: '3', date: subDays(new Date(), -2), title: 'Design Review', time: '11:00 AM' },
-];
-
-const initialInvoices: Invoice[] = [
-  { id: '1', invoiceNumber: 'INV-001', clientName: 'Creative Solutions Inc.', amount: 2500, dueDate: addDays(new Date(), 10), status: 'sent' },
-  { id: '2', invoiceNumber: 'INV-002', clientName: 'Innovate LLC', amount: 1200, dueDate: subDays(new Date(), 5), status: 'paid' },
-  { id: '3', invoiceNumber: 'INV-003', clientName: 'Tech Giants Corp.', amount: 5000, dueDate: subDays(new Date(), 15), status: 'overdue' },
-  { id: '4', invoiceNumber: 'INV-004', clientName: 'Marketing Pros', amount: 750, dueDate: addDays(new Date(), 30), status: 'draft' },
-];
-
-
 export const AppDataProvider = ({ children }: { children: ReactNode }) => {
-  const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
-  const [appointments, setAppointments] = useState<Appointment[]>(initialAppointments);
-  const [invoices, setInvoices] = useState<Invoice[]>(initialInvoices);
+  const { user } = useAuth();
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const addTransaction = (transaction: Omit<Transaction, 'id'>) => {
-    setTransactions(prev => [...prev, { ...transaction, id: crypto.randomUUID() }].sort((a,b) => b.date.getTime() - a.date.getTime()));
+  useEffect(() => {
+    if (!user || !db) {
+      setTransactions([]);
+      setAppointments([]);
+      setInvoices([]);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+
+    const unsubscribers = [
+      onSnapshot(collection(db, 'transactions'), (snapshot) => {
+        const data = snapshot.docs.map(doc => {
+            const docData = doc.data();
+            return {
+                id: doc.id,
+                ...docData,
+                date: (docData.date as Timestamp).toDate(),
+            } as Transaction;
+        });
+        setTransactions(data.sort((a, b) => b.date.getTime() - a.date.getTime()));
+      }),
+      onSnapshot(collection(db, 'appointments'), (snapshot) => {
+        const data = snapshot.docs.map(doc => {
+            const docData = doc.data();
+            return {
+                id: doc.id,
+                ...docData,
+                date: (docData.date as Timestamp).toDate(),
+            } as Appointment;
+        });
+        setAppointments(data.sort((a, b) => a.date.getTime() - b.date.getTime()));
+      }),
+      onSnapshot(collection(db, 'invoices'), (snapshot) => {
+        const data = snapshot.docs.map(doc => {
+            const docData = doc.data();
+            return {
+                id: doc.id,
+                ...docData,
+                dueDate: (docData.dueDate as Timestamp).toDate(),
+            } as Invoice;
+        });
+        setInvoices(data.sort((a, b) => b.dueDate.getTime() - a.dueDate.getTime()));
+      })
+    ];
+
+    setLoading(false);
+
+    // Unsubscribe from all listeners on cleanup
+    return () => unsubscribers.forEach(unsub => unsub());
+
+  }, [user]);
+
+  const addTransaction = async (transaction: Omit<Transaction, 'id'| 'date'> & { date: Date }) => {
+    if (!db) throw new Error("Firestore not initialized");
+    await addDoc(collection(db, 'transactions'), {
+      ...transaction,
+      date: Timestamp.fromDate(transaction.date)
+    });
   };
 
-  const addAppointment = (appointment: Omit<Appointment, 'id'>) => {
-    setAppointments(prev => [...prev, { ...appointment, id: crypto.randomUUID() }].sort((a,b) => a.date.getTime() - b.date.getTime()));
+  const addAppointment = async (appointment: Omit<Appointment, 'id'| 'date'> & { date: Date }) => {
+    if (!db) throw new Error("Firestore not initialized");
+    await addDoc(collection(db, 'appointments'), {
+        ...appointment,
+        date: Timestamp.fromDate(appointment.date)
+    });
   };
 
-  const addInvoice = (invoice: Omit<Invoice, 'id'>) => {
-    setInvoices(prev => [...prev, { ...invoice, id: crypto.randomUUID() }].sort((a,b) => b.dueDate.getTime() - a.dueDate.getTime()));
+  const addInvoice = async (invoice: Omit<Invoice, 'id' | 'dueDate'> & { dueDate: Date }) => {
+    if (!db) throw new Error("Firestore not initialized");
+    await addDoc(collection(db, 'invoices'), {
+        ...invoice,
+        dueDate: Timestamp.fromDate(invoice.dueDate)
+    });
   };
   
   const value = {
     transactions,
     appointments,
     invoices,
+    loading,
     addTransaction,
     addAppointment,
     addInvoice,
