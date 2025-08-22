@@ -1,7 +1,8 @@
 
 import { initializeApp, getApps, getApp, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth, GoogleAuthProvider } from "firebase/auth";
-import { getFirestore, type Firestore } from "firebase/firestore";
+import { getFirestore, type Firestore, collection, getDocs, doc, updateDoc } from "firebase/firestore";
+import { AuthUser } from "@/contexts/auth-context";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -24,6 +25,25 @@ if (allConfigSet) {
     auth = getAuth(app);
     db = getFirestore(app);
     googleProvider = new GoogleAuthProvider();
+}
+
+
+export async function getAllUsers(): Promise<AuthUser[]> {
+    if (!db) {
+        throw new Error("Firestore is not initialized.");
+    }
+    const usersCol = collection(db, 'users');
+    const userSnapshot = await getDocs(usersCol);
+    const userList = userSnapshot.docs.map(doc => doc.data() as AuthUser);
+    return userList;
+}
+
+export async function updateUser(uid: string, data: { role?: string; status?: string }) {
+    if (!db) {
+        throw new Error("Firestore is not initialized.");
+    }
+    const userDoc = doc(db, 'users', uid);
+    return await updateDoc(userDoc, data);
 }
 
 
