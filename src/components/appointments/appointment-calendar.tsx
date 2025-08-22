@@ -25,10 +25,24 @@ import { useToast } from "@/hooks/use-toast";
 import { Badge } from "../ui/badge";
 import { AuthUser } from "@/contexts/auth-context";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "../ui/dropdown-menu";
+import { EditAppointmentSheet } from "./edit-appointment-sheet";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { deleteAppointment } from "@/lib/firebase";
 
 export function AppointmentCalendar({ user }: { user: AuthUser }) {
   const { appointments, addAppointment } = useAppData();
   const [date, setDate] = useState<Date | undefined>(new Date());
+  const { toast } = useToast();
   
   const canAdd = user?.role === 'admin' || user?.role === 'root' || user?.role === 'manager' || user?.role === 'staff';
   const canEditDelete = user?.role === 'admin' || user?.role === 'root' || user?.role === 'manager';
@@ -37,6 +51,23 @@ export function AppointmentCalendar({ user }: { user: AuthUser }) {
   const selectedAppointments = appointments.filter(
     (app) => date && format(new Date(app.date), "yyyy-MM-dd") === format(new Date(date), "yyyy-MM-dd")
   ).sort((a, b) => a.time.localeCompare(b.time));
+
+  const handleDelete = async (appointmentId: string) => {
+    try {
+      await deleteAppointment(appointmentId);
+      toast({
+        title: "Success",
+        description: "Appointment deleted successfully.",
+      });
+    } catch (error) {
+      console.error("Error deleting appointment:", error);
+      toast({
+        title: "Error",
+        description: "Failed to delete appointment.",
+        variant: "destructive",
+      });
+    }
+  };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -102,14 +133,35 @@ export function AppointmentCalendar({ user }: { user: AuthUser }) {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem onClick={() => alert(`Editing ${app.id}`)}>
-                            <Pencil className="mr-2 h-4 w-4" />
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => alert(`Deleting ${app.id}`)} className="text-destructive">
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                          </DropdownMenuItem>
+                           <EditAppointmentSheet appointment={app}>
+                              <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                <Pencil className="mr-2 h-4 w-4" />
+                                Edit
+                              </DropdownMenuItem>
+                           </EditAppointmentSheet>
+                           <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                  <DropdownMenuItem 
+                                  className="text-destructive" 
+                                  onSelect={(e) => e.preventDefault()}
+                                  >
+                                  <Trash2 className="mr-2 h-4 w-4" />
+                                  Delete
+                                  </DropdownMenuItem>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                      This action cannot be undone. This will permanently delete this appointment.
+                                  </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                  <AlertDialogAction onClick={() => handleDelete(app.id)}>Continue</AlertDialogAction>
+                                  </AlertDialogFooter>
+                              </AlertDialogContent>
+                           </AlertDialog>
                         </DropdownMenuContent>
                       </DropdownMenu>
                   )}

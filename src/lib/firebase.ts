@@ -1,9 +1,9 @@
 
 import { initializeApp, getApps, getApp, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth, GoogleAuthProvider } from "firebase/auth";
-import { getFirestore, type Firestore, collection, getDocs, doc, updateDoc, deleteDoc, addDoc, serverTimestamp } from "firebase/firestore";
+import { getFirestore, type Firestore, collection, getDocs, doc, updateDoc, deleteDoc, addDoc, serverTimestamp, Timestamp } from "firebase/firestore";
 import type { AuthUser } from "@/contexts/auth-context";
-import type { Customer, Transaction } from "./types";
+import type { Customer, Transaction, Appointment } from "./types";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -81,6 +81,18 @@ export async function deleteCustomer(customerId: string) {
     if (!db) throw new Error("Firestore is not initialized.");
     const customerDoc = doc(db, 'customers', customerId);
     return await deleteDoc(customerDoc);
+}
+
+export async function updateAppointment(appointmentId: string, data: Partial<Appointment> & { date: Timestamp }) {
+    if (!db) throw new Error("Firestore is not initialized.");
+    const appointmentDoc = doc(db, 'appointments', appointmentId);
+    return await updateDoc(appointmentDoc, data);
+}
+
+export async function deleteAppointment(appointmentId: string) {
+    if (!db) throw new Error("Firestore is not initialized.");
+    const appointmentDoc = doc(db, 'appointments', appointmentId);
+    return await deleteDoc(appointmentDoc);
 }
 
 
