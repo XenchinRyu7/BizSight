@@ -20,8 +20,10 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import type { Transaction } from "@/lib/types";
-import { ArrowUpDown } from "lucide-react";
+import { ArrowUpDown, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/contexts/auth-context";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "../ui/dropdown-menu";
 
 export function TransactionsTable({
   transactions,
@@ -31,7 +33,10 @@ export function TransactionsTable({
   type: "revenue" | "expense";
 }) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
+  const { user } = useAuth();
   
+  const canEditDelete = user?.role === 'admin' || user?.role === 'root' || user?.role === 'manager';
+
   const columns: ColumnDef<Transaction>[] = [
     {
       accessorKey: "date",
@@ -85,6 +90,35 @@ export function TransactionsTable({
         return <div className="text-right font-medium">{formatted}</div>;
       },
     },
+    ...(canEditDelete ? [{
+      id: "actions",
+      cell: ({ row }: { row: any }) => {
+        const transaction = row.original;
+        return (
+          <div className="text-right">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0">
+                  <span className="sr-only">Open menu</span>
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => alert(`Editing ${transaction.id}`)}>
+                  <Pencil className="mr-2 h-4 w-4" />
+                  Edit
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => alert(`Deleting ${transaction.id}`)} className="text-destructive">
+                   <Trash2 className="mr-2 h-4 w-4" />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        );
+      },
+    }] : []),
   ];
 
   const table = useReactTable({
