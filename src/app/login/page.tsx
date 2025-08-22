@@ -90,9 +90,10 @@ export default function LoginPage() {
             description: "Your account is pending admin approval.",
         });
       } else {
+         console.error("Google Login Error:", error);
          toast({
-            title: 'Login Failed',
-            description: error.message || 'An unexpected error occurred.',
+            title: 'Google Login Failed',
+            description: error.code === 'auth/popup-closed-by-user' ? 'The sign-in window was closed.' : 'Could not sign in with Google. Please check console for details.',
             variant: 'destructive',
         });
       }
