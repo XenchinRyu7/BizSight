@@ -1,8 +1,9 @@
+
 "use client";
 
 import { useState } from "react";
 import { format } from "date-fns";
-import { Calendar as CalendarIcon, PlusCircle, Clock } from "lucide-react";
+import { Calendar as CalendarIcon, PlusCircle, Clock, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import { useAppData } from "@/contexts/app-data-context";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
@@ -22,11 +23,17 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "../ui/badge";
+import { AuthUser } from "@/contexts/auth-context";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "../ui/dropdown-menu";
 
-export function AppointmentCalendar() {
+export function AppointmentCalendar({ user }: { user: AuthUser }) {
   const { appointments, addAppointment } = useAppData();
   const [date, setDate] = useState<Date | undefined>(new Date());
   
+  const canAdd = user?.role === 'admin' || user?.role === 'root' || user?.role === 'manager' || user?.role === 'staff';
+  const canEditDelete = user?.role === 'admin' || user?.role === 'root' || user?.role === 'manager';
+
+
   const selectedAppointments = appointments.filter(
     (app) => date && format(new Date(app.date), "yyyy-MM-dd") === format(new Date(date), "yyyy-MM-dd")
   ).sort((a, b) => a.time.localeCompare(b.time));
@@ -64,11 +71,13 @@ export function AppointmentCalendar() {
                 </CardTitle>
                 <CardDescription>{date ? format(date, "PPP") : 'Select a date'}</CardDescription>
               </div>
-              <AddAppointmentSheet onAdd={addAppointment} selectedDate={date}>
-                <Button size="sm">
-                  <PlusCircle className="mr-2 h-4 w-4" /> Add
-                </Button>
-              </AddAppointmentSheet>
+              {canAdd && (
+                <AddAppointmentSheet onAdd={addAppointment} selectedDate={date}>
+                  <Button size="sm">
+                    <PlusCircle className="mr-2 h-4 w-4" /> Add
+                  </Button>
+                </AddAppointmentSheet>
+              )}
             </div>
           </CardHeader>
           <CardContent className="space-y-4 h-[400px] overflow-y-auto">
@@ -79,10 +88,31 @@ export function AppointmentCalendar() {
                     <Clock className="h-5 w-5 text-primary" />
                     <Badge variant="secondary" className="mt-1">{app.time}</Badge>
                   </div>
-                  <div>
+                  <div className="flex-1">
                     <p className="font-semibold">{app.title}</p>
                     <p className="text-sm text-muted-foreground">{app.description}</p>
                   </div>
+                  {canEditDelete && (
+                     <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" className="h-8 w-8 p-0">
+                            <span className="sr-only">Open menu</span>
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuItem onClick={() => alert(`Editing ${app.id}`)}>
+                            <Pencil className="mr-2 h-4 w-4" />
+                            Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => alert(`Deleting ${app.id}`)} className="text-destructive">
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                  )}
                 </div>
               ))
             ) : (
