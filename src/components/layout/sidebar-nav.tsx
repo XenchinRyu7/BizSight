@@ -40,13 +40,6 @@ export function SidebarNav() {
     navItems.push(...adminNavItems);
   }
 
-  // Add invoice generator only if user has permission to add invoices
-  const canAddInvoices = user?.role === 'admin' || user?.role === 'root' || user?.role === 'manager' || user?.role === 'staff';
-  if (canAddInvoices) {
-    navItems.push({ href: "/invoice-generator", label: "Invoice Generator", icon: FileText });
-  }
-
-
   return (
     <SidebarMenu>
       {navItems.map((item) => (
