@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useMemo } from 'react';
+import { useMemo, useEffect } from 'react';
 import {
   Card,
   CardContent,
@@ -21,10 +21,17 @@ import * as React from 'react';
 
 export default function DashboardPage() {
   const { transactions } = useAppData();
-  const [dateRange, setDateRange] = React.useState<DateRange | undefined>({
-    from: subDays(new Date(), 29),
-    to: new Date(),
-  });
+  const [dateRange, setDateRange] = React.useState<DateRange | undefined>(undefined);
+  const [isClient, setIsClient] = React.useState(false);
+
+  useEffect(() => {
+    setDateRange({
+      from: subDays(new Date(), 29),
+      to: new Date(),
+    });
+    setIsClient(true);
+  }, []);
+
 
   const filteredTransactions = useMemo(() => {
     if (!dateRange?.from) return [];
@@ -50,6 +57,10 @@ export default function DashboardPage() {
       totalProfit: revenue - expenses,
     };
   }, [filteredTransactions]);
+
+  if (!isClient) {
+    return null;
+  }
 
   return (
     <div className="flex-1 space-y-4 p-4 sm:p-8">
