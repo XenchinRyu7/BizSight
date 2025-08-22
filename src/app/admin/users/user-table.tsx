@@ -53,9 +53,11 @@ const statusColors: { [key: string]: string } = {
 export function UserTable({
   data,
   onUpdateUser,
+  currentUser,
 }: {
   data: AuthUser[];
   onUpdateUser: (uid: string, data: { role?: string; status?: string }) => void;
+  currentUser: AuthUser;
 }) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
@@ -98,9 +100,19 @@ export function UserTable({
       id: "actions",
       cell: ({ row }) => {
         const user = row.original;
-        
-        // Prevent root user from being edited
+
+        // Nobody can edit a root user
         if (user.role === 'root') {
+            return null;
+        }
+
+        // An admin cannot edit another admin
+        if (currentUser.role === 'admin' && user.role === 'admin') {
+            return null;
+        }
+
+        // A user cannot edit themselves from this table
+        if (user.uid === currentUser.uid) {
             return null;
         }
 

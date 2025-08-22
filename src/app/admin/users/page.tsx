@@ -67,11 +67,11 @@ export default function UserManagementPage() {
     }
   };
 
-  if (authLoading || loading) {
+  if (authLoading || loading || !user) {
     return <div className="flex-1 space-y-4 p-4 sm:p-8">Loading...</div>
   }
 
-  if (!user || (user.role !== 'admin' && user.role !== 'root')) {
+  if (user.role !== 'admin' && user.role !== 'root') {
     return <div className="flex-1 space-y-4 p-4 sm:p-8">Access Denied.</div>
   }
 
@@ -85,7 +85,7 @@ export default function UserManagementPage() {
           </p>
         </div>
       </div>
-      <UserTable data={users} onUpdateUser={handleUpdateUser} />
+      <UserTable data={users} onUpdateUser={handleUpdateUser} currentUser={user} />
     </div>
   );
 }
