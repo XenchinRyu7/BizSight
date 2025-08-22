@@ -1,0 +1,157 @@
+"use client";
+
+import { useState } from "react";
+import { format } from "date-fns";
+import { Calendar as CalendarIcon, PlusCircle, Clock } from "lucide-react";
+import { useAppData } from "@/contexts/app-data-context";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Calendar } from "@/components/ui/calendar";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  SheetFooter,
+  SheetClose
+} from "@/components/ui/sheet";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import { Badge } from "../ui/badge";
+
+export function AppointmentCalendar() {
+  const { appointments, addAppointment } = useAppData();
+  const [date, setDate] = useState<Date | undefined>(new Date());
+  
+  const selectedAppointments = appointments.filter(
+    (app) => date && format(new Date(app.date), "yyyy-MM-dd") === format(new Date(date), "yyyy-MM-dd")
+  ).sort((a, b) => a.time.localeCompare(b.time));
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="lg:col-span-2">
+        <Card>
+          <CardContent className="p-2">
+            <Calendar
+              mode="single"
+              selected={date}
+              onSelect={setDate}
+              className="w-full"
+              modifiers={{
+                hasAppointment: appointments.map(app => new Date(app.date))
+              }}
+              modifiersStyles={{
+                hasAppointment: {
+                  color: 'hsl(var(--primary-foreground))',
+                  backgroundColor: 'hsl(var(--primary))'
+                },
+              }}
+            />
+          </CardContent>
+        </Card>
+      </div>
+      <div>
+        <Card>
+          <CardHeader>
+            <div className="flex justify-between items-center">
+              <div>
+                <CardTitle>
+                  Appointments
+                </CardTitle>
+                <CardDescription>{date ? format(date, "PPP") : 'Select a date'}</CardDescription>
+              </div>
+              <AddAppointmentSheet onAdd={addAppointment} selectedDate={date}>
+                <Button size="sm">
+                  <PlusCircle className="mr-2 h-4 w-4" /> Add
+                </Button>
+              </AddAppointmentSheet>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4 h-[400px] overflow-y-auto">
+            {selectedAppointments.length > 0 ? (
+              selectedAppointments.map((app) => (
+                <div key={app.id} className="flex items-start gap-4 p-3 bg-muted/50 rounded-lg">
+                  <div className="flex-shrink-0 flex flex-col items-center">
+                    <Clock className="h-5 w-5 text-primary" />
+                    <Badge variant="secondary" className="mt-1">{app.time}</Badge>
+                  </div>
+                  <div>
+                    <p className="font-semibold">{app.title}</p>
+                    <p className="text-sm text-muted-foreground">{app.description}</p>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="text-center text-muted-foreground pt-16">
+                <CalendarIcon className="mx-auto h-12 w-12" />
+                <p className="mt-4">No appointments for this day.</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function AddAppointmentSheet({ children, onAdd, selectedDate }: { children: React.ReactNode, onAdd: (app: Omit<any, 'id'>) => void, selectedDate?: Date }) {
+    const [open, setOpen] = useState(false);
+    const [title, setTitle] = useState('');
+    const [time, setTime] = useState('');
+    const [description, setDescription] = useState('');
+    const { toast } = useToast();
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!title || !time || !selectedDate) {
+            toast({ title: "Missing fields", description: "Please fill out title and time.", variant: "destructive" });
+            return;
+        }
+        onAdd({ date: selectedDate, title, time, description });
+        toast({ title: "Success!", description: "New appointment added." });
+        setTitle('');
+        setTime('');
+        setDescription('');
+        setOpen(false);
+    }
+    
+    return (
+        <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger asChild>{children}</SheetTrigger>
+            <SheetContent>
+                <form onSubmit={handleSubmit} className="flex flex-col h-full">
+                <SheetHeader>
+                    <SheetTitle>Add Appointment</SheetTitle>
+                    <SheetDescription>
+                        Schedule a new appointment for {selectedDate ? format(selectedDate, 'PPP') : ''}.
+                    </SheetDescription>
+                </SheetHeader>
+                <div className="grid gap-4 py-4 flex-1">
+                    <div className="grid gap-2">
+                        <Label htmlFor="title">Title</Label>
+                        <Input id="title" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g., Meeting with John" />
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="time">Time</Label>
+                        <Input id="time" type="time" value={time} onChange={e => setTime(e.target.value)} />
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="description">Description (Optional)</Label>
+                        <Textarea id="description" value={description} onChange={e => setDescription(e.target.value)} placeholder="e.g., Discuss project proposal" />
+                    </div>
+                </div>
+                <SheetFooter>
+                    <SheetClose asChild>
+                        <Button type="button" variant="outline">Cancel</Button>
+                    </SheetClose>
+                    <Button type="submit">Save Appointment</Button>
+                </SheetFooter>
+                </form>
+            </SheetContent>
+        </Sheet>
+    )
+}
