@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -13,10 +14,21 @@ import { SidebarNav } from "./sidebar-nav";
 import { Logo } from "@/components/icons";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Bell, Settings } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Bell, Settings, User } from "lucide-react";
+import { useAuth } from "@/contexts/auth-context";
+import Link from "next/link";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
+import { useRouter } from "next/navigation";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const { user, logout } = useAuth();
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    await logout();
+    router.push('/login');
+  }
+
   return (
     <SidebarProvider>
       <Sidebar>
@@ -30,13 +42,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <SidebarNav />
         </SidebarContent>
         <SidebarFooter>
-           <Card>
-            <CardContent className="p-2 flex flex-col items-center text-center gap-2">
-                 <p className="text-sm font-medium">Upgrade to Pro</p>
-                 <p className="text-xs text-muted-foreground">Unlock all features and get unlimited access to our support team.</p>
-                 <Button size="sm" className="w-full bg-primary/90 hover:bg-primary text-primary-foreground">Upgrade</Button>
-            </CardContent>
-           </Card>
+           {/* Can be a user card or upgrade prompt */}
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
@@ -51,10 +57,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Button variant="ghost" size="icon" className="rounded-full">
             <Settings className="h-4 w-4" />
           </Button>
-          <Avatar className="h-8 w-8">
-            <AvatarImage src="https://i.pravatar.cc/150?u=a042581f4e29026704d" alt="User" />
-            <AvatarFallback>U</AvatarFallback>
-          </Avatar>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                    <Avatar className="h-8 w-8">
+                        <AvatarImage src={user?.photoURL || undefined} alt="User" />
+                        <AvatarFallback>{user?.displayName?.charAt(0) || 'U'}</AvatarFallback>
+                    </Avatar>
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-56" align="end" forceMount>
+                <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                        <p className="text-sm font-medium leading-none">{user?.displayName}</p>
+                        <p className="text-xs leading-none text-muted-foreground">{user?.email}</p>
+                    </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                    <Link href="/profile">
+                        <User className="mr-2 h-4 w-4" />
+                        <span>Profile</span>
+                    </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout}>
+                    Logout
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </header>
         <main className="flex-1 bg-background">{children}</main>
       </SidebarInset>
