@@ -79,8 +79,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             });
             // Log them out immediately as they need approval
             await signOut(auth);
-            setUser(null);
-            toast({ title: "Registration Incomplete", description: "Your user record was incomplete. It has been created and is now pending approval.", variant: "destructive" });
+            toast({ title: "Registration Submitted", description: "Your account is now pending approval.", variant: "default" });
             router.push('/login');
         }
       } else {

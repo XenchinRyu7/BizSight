@@ -2,7 +2,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
-import type { Transaction, Appointment, Invoice } from '@/lib/types';
+import type { Transaction, Appointment, Invoice, Customer } from '@/lib/types';
 import { collection, onSnapshot, addDoc, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from './auth-context';
@@ -11,6 +11,7 @@ interface AppDataContextType {
   transactions: Transaction[];
   appointments: Appointment[];
   invoices: Invoice[];
+  customers: Customer[];
   loading: boolean;
   addTransaction: (transaction: Omit<Transaction, 'id' | 'date'> & { date: Date }) => Promise<void>;
   addAppointment: (appointment: Omit<Appointment, 'id' | 'date'> & { date: Date }) => Promise<void>;
@@ -24,6 +25,7 @@ export const AppDataProvider = ({ children }: { children: ReactNode }) => {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -31,6 +33,7 @@ export const AppDataProvider = ({ children }: { children: ReactNode }) => {
       setTransactions([]);
       setAppointments([]);
       setInvoices([]);
+      setCustomers([]);
       setLoading(false);
       return;
     }
@@ -70,6 +73,17 @@ export const AppDataProvider = ({ children }: { children: ReactNode }) => {
             } as Invoice;
         });
         setInvoices(data.sort((a, b) => b.dueDate.getTime() - a.dueDate.getTime()));
+      }),
+      onSnapshot(collection(db, 'customers'), (snapshot) => {
+        const data = snapshot.docs.map(doc => {
+            const docData = doc.data();
+            return {
+                id: doc.id,
+                ...docData,
+                createdAt: (docData.createdAt as Timestamp).toDate(),
+            } as Customer;
+        });
+        setCustomers(data.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()));
       })
     ];
 
@@ -108,6 +122,7 @@ export const AppDataProvider = ({ children }: { children: ReactNode }) => {
     transactions,
     appointments,
     invoices,
+    customers,
     loading,
     addTransaction,
     addAppointment,

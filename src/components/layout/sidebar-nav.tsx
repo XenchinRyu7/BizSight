@@ -14,7 +14,8 @@ import {
   CreditCard,
   Calendar,
   FileText,
-  Users
+  Users,
+  Building,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 
@@ -23,6 +24,7 @@ const defaultNavItems = [
   { href: "/revenue", label: "Revenue", icon: CircleDollarSign },
   { href: "/expenses", label: "Expenses", icon: CreditCard },
   { href: "/invoices", label: "Invoices", icon: FileText },
+  { href: "/customers", label: "Customers", icon: Building },
   { href: "/appointments", label: "Appointments", icon: Calendar },
 ];
 
