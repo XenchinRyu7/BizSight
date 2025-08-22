@@ -22,6 +22,7 @@ const defaultNavItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/revenue", label: "Revenue", icon: CircleDollarSign },
   { href: "/expenses", label: "Expenses", icon: CreditCard },
+  { href: "/invoices", label: "Invoices", icon: FileText },
   { href: "/appointments", label: "Appointments", icon: Calendar },
   { href: "/invoice-generator", label: "Invoice Generator", icon: FileText },
 ];
@@ -34,7 +35,8 @@ export function SidebarNav() {
   const pathname = usePathname();
   const { user } = useAuth();
 
-  const navItems = [...defaultNavItems];
+  const navItems = [...defaultNavItems.filter(item => item.label !== 'Invoice Generator' || user?.role === 'admin')];
+
 
   if (user?.role === 'admin' || user?.role === 'root') {
     navItems.push(...adminNavItems);
@@ -48,7 +50,7 @@ export function SidebarNav() {
           <SidebarMenuButton
             as={Link}
             href={item.href}
-            isActive={pathname === item.href}
+            isActive={pathname.startsWith(item.href) && (item.href !== '/' || pathname === '/')}
             tooltip={item.label}
           >
             <item.icon />

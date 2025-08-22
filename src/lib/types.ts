@@ -14,3 +14,12 @@ export type Appointment = {
   time: string;
   description?: string;
 };
+
+export type Invoice = {
+  id: string;
+  invoiceNumber: string;
+  clientName: string;
+  amount: number;
+  dueDate: Date;
+  status: 'draft' | 'sent' | 'paid' | 'overdue';
+};
