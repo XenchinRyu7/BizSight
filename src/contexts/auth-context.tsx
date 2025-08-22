@@ -2,7 +2,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { onAuthStateChanged, User, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, signInWithPopup, getAdditionalUserInfo } from 'firebase/auth';
+import { onAuthStateChanged, User, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, signInWithPopup, getAdditionalUserInfo, updateProfile } from 'firebase/auth';
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db, firebaseConfigSet, googleProvider } from '@/lib/firebase';
 import { AppShell } from '@/components/layout/app-shell';
@@ -136,14 +136,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const register = async (email: string, pass: string, name: string) => {
     if (!auth || !db) return Promise.reject(new Error("Firebase not configured"));
+    
     const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
     const firebaseUser = userCredential.user;
+
+    // Also update the profile in Auth to have the display name
+    await updateProfile(firebaseUser, { displayName: name });
 
     // Create a user document in Firestore
     await setDoc(doc(db, "users", firebaseUser.uid), {
       uid: firebaseUser.uid,
       displayName: name,
       email: firebaseUser.email,
+      photoURL: firebaseUser.photoURL, // will be null
       status: "pending",
       role: "none",
       createdAt: serverTimestamp(),
